@@ -1,0 +1,15 @@
+{
+	"apps": [
+		"com.google.android.youtube.tv",
+		"com.netflix.ninja",
+		"com.spotify.tv.android",
+		"org.jellyfin.androidtv",
+		"com.amazon.amazonvideo.livingroom",
+		"com.disney.disneyplus",
+		"com.wbd.stream",
+		"pl.tvn.player.tv",
+		"com.tvp.vodtv.tv",
+		"com.google.android.youtube.tvmusic"
+	],
+	"backgroundIntervalMinutes": 10
+}

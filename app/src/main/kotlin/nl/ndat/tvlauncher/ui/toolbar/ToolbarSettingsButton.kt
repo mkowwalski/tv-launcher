@@ -17,7 +17,7 @@ fun ToolbarSettingsButton() = Box {
 	val context = LocalContext.current
 
 	IconButton(
-		onClick = { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+		onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
 	) {
 		Icon(
 			imageVector = Icons.Outlined.Settings,
