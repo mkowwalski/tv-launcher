@@ -34,6 +34,18 @@ android {
 		compose = true
 	}
 
+	buildTypes {
+		// What runs on the TV: optimised with R8 (Compose is several times slower in debug builds).
+		// Signed with the debug key on purpose: it's sideloaded to one TV, and keeping the key lets each
+		// deploy update the app in place — a key change would mean uninstalling the TV's only home screen.
+		release {
+			isMinifyEnabled = true
+			isShrinkResources = true
+			proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+			signingConfig = signingConfigs.getByName("debug")
+		}
+	}
+
 	// The home screen is defined in the repository's config/ folder (home.json + backgrounds/),
 	// which is bundled as-is into the app's assets.
 	sourceSets["main"].assets.directories.add(rootProject.file("config").path)
@@ -48,6 +60,8 @@ dependencies {
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.tv.material)
 	implementation(libs.coil.compose)
+	// Installs the libraries' baseline profiles on a sideloaded app, so Compose code is precompiled
+	implementation(libs.androidx.profileinstaller)
 	debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

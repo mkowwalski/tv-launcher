@@ -11,7 +11,7 @@ GOOGLE_SETUP="com.google.android.tungsten.setupwraith"
 cd "$(dirname "$0")/.."
 
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
-export ANDROID_SERIAL="$TV"   # gradle installDebug and adb both target the TV
+export ANDROID_SERIAL="$TV"   # gradle installRelease and adb both target the TV
 
 fail() { echo "deploy: $*" >&2; exit 1; }
 is_enabled() { adb shell pm list packages -e --user 0 "$1" | tr -d '\r' | grep -qx "package:$1"; }
@@ -22,13 +22,19 @@ connect_out=$(adb connect "$TV" 2>&1) || true
 grep -qE "connected to|already connected" <<<"$connect_out" || fail "cannot reach $TV: $connect_out"
 [ "$(adb get-state 2>/dev/null)" = "device" ] || fail "$TV is not ready (offline or not authorized)"
 
-# 2. Build (validates config/home.json) and install
-./gradlew --quiet installDebug
+# 2. Build the optimised release APK (validates config/home.json) and install
+./gradlew --quiet installRelease
 
+adb logcat -c   # so the config check below only sees this start
 # 3. Prove the new build starts and stays up before touching any system app
 adb shell am start -W -n "$HOME_ACTIVITY" >/dev/null
 sleep 3
 top_activity | grep -q "$HOME_ACTIVITY" || fail "new build did not come up (top: $(top_activity)). Google apps left untouched."
+adb logcat -d -s HomeConfig:E | grep -q "Could not read" && fail "home.json could not be read on the TV (see adb logcat -s HomeConfig)"
+
+# Precompile with the baseline profile the app just installed on its first start (otherwise the TV
+# only does this overnight). Best effort: a failure here must not stop the deploy.
+adb shell cmd package compile -m speed-profile -f "$APP" >/dev/null || echo "deploy: warning: precompile failed (the TV will do it later)" >&2
 
 # 4. Make it the only home app. Google TV sends Home to its own launcher while that is enabled.
 #    Order matters on this Xiaomi: with the launcher disabled but its setup app enabled, the setup app's

@@ -1,6 +1,7 @@
 package nl.ndat.tvlauncher.data
 
 import android.content.Context
+import android.util.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -30,6 +31,9 @@ data class HomeConfig(
 			context.assets.open(CONFIG_FILE).use { stream ->
 				Json.decodeFromString(serializer(), stream.reader().readText())
 			}
-		}.getOrElse { HomeConfig(apps = emptyList(), backgroundIntervalMinutes = 10) }
+		}.getOrElse {
+			Log.e("HomeConfig", "Could not read $CONFIG_FILE; showing an empty home", it)
+			HomeConfig(apps = emptyList(), backgroundIntervalMinutes = 10)
+		}
 	}
 }

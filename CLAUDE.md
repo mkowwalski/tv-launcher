@@ -8,7 +8,7 @@ bundled into the APK at build time.
 ## Contract
 
 - **run** — `scripts/deploy.sh` (builds, installs on the TV, makes it the only home app). Needs JDK 21 (`/opt/homebrew/opt/openjdk@21`) and the Android SDK at `/opt/homebrew/share/android-commandlinetools` (`local.properties`).
-- **check** — `JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleDebug lint`
+- **check** — `JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleRelease lint` (release = what the TV runs; catches R8 problems)
 - **verify** — after deploy: `adb -s 192.168.1.25:5555 exec-out screencap -p > shot.png` shows the screen; `adb shell dumpsys activity activities | grep topResumed` shows `nl.ndat.tvlauncher/.LauncherActivity` after pressing Home from Settings or an app, and after a reboot.
 - **deploy** — same as run; commit (stage by name) + push to `origin` (github.com/mkowwalski/tv-launcher) only when Maciej says so. Undo the launcher switch with `scripts/restore-google-home.sh`.
 
@@ -17,3 +17,9 @@ bundled into the APK at build time.
 - Google's launcher (`launcherx`) and setup app (`setupwraith`) must both be disabled for Home to reach us — **setup app first**. Disabling `launcherx` alone makes setupwraith's RecoveryActivity take Home and crash-loop the TV.
 - If the saved Wi-Fi network is owned by setupwraith (`dumpsys wifi | grep cname=`), disabling it deletes the network and the TV goes offline. Fix: forget + rejoin the network in TV Settings. `deploy.sh` refuses to continue in that case.
 - Big system updates may re-enable both Google apps: rerun `scripts/deploy.sh`.
+
+## Performance
+
+- The TV runs the **release** build (R8-optimised, debug-signed so it updates in place). `run-as` doesn't work on it; use `adb logcat`.
+- The background photo is the **system wallpaper**, not drawn by the app: drawing it ourselves made every frame stutter on this GPU. Don't put full-screen images or effects in the Compose tree.
+- Measure smoothness with `dumpsys gfxinfo nl.ndat.tvlauncher` (reset, move focus along the row, read "Janky frames").
