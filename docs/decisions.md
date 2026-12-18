@@ -17,3 +17,14 @@
 - **Release build with R8 + baseline profiles** (`profileinstaller`, `compile -m speed-profile` in deploy, run after the first start so the profile exists): 85 → 77 ms (measured before the profile was applied). Google's guidance is to judge Compose performance only in release builds, so this stays, but it wasn't the cause. Signed with the debug key so deploys keep updating the app in place (a key change would mean uninstalling the TV's only home app).
 - **The cause was repainting the full-screen photo on every frame**: without it, 0% janky, 7 ms. This TV's GPU (Mali on MediaTek MT5879) is that slow at it; Coil hardware vs software bitmaps made no difference.
 - **Fix: the photos are set as the system wallpaper** (with the top/bottom darkening baked in) and the home screen window is transparent (`windowShowWallpaper`). The system composites it as its own layer, so moving focus doesn't repaint it: janky frames 72% → <2%, missed vsyncs 0. The photo changes only while the home screen is visible (lifecycle STARTED, last-change time remembered so short visits still rotate) — never during playback, which would mean decoding + writing a wallpaper to flash every 10 min. Cost: the photo change is an instant switch instead of a 2 s crossfade, and the system crops ~5% off the edges. Rejected: a SurfaceView behind the UI (more code for the same effect).
+
+## 2026-12-18 — Info card: weather and room readings
+
+- **One card top-left, clock and date top-right** (layout approved by Maciej). Weather on two lines, then a table with one column per reading so values line up across rooms; a missing reading shows a dash. CO2 turns amber from 1000 ppm, red from 1400. Not focusable.
+- **Readings only, no Home Assistant controls** (Maciej's choice).
+- **Weather and air quality come from Open-Meteo**: free, no account or key, independent of Home Assistant. It is sent only the city-level coordinates in `config/home.json`. Rejected: HA's weather entity (no rain chance, high/low or air quality in its state).
+- **The TV holds no Home Assistant token.** It reads the rooms through the Pi's LAN-only `ha-tv` proxy (home-server `infra/compose/ha-tv.Caddyfile`), which allows only GET of the listed entities and adds the token itself. HA tokens can't be scoped, and this repo is public.
+- **Plain `HttpURLConnection` + kotlinx.serialization** for a handful of small GETs, rather than a new HTTP library. Plain http is allowed for the LAN proxy (`usesCleartextTraffic`).
+- **Refreshed on every return home, then every minute (rooms) or 15 minutes (weather), only while home is visible.** On failure that part is left out; never an error on screen.
+- **Minimum Android raised from 7 to 8** (API 26) for the built-in date API; the TV runs 14.
+- **Jellyfin "Continue watching" row was built and then shelved** (branch `jellyfin-row`, not pushed): Maciej prefers opening the Jellyfin app directly.

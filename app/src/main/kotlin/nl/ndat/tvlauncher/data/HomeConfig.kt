@@ -14,7 +14,21 @@ data class HomeConfig(
 	val apps: List<String>,
 	/** How long each background photo stays on screen. */
 	val backgroundIntervalMinutes: Int,
+	/** Where the weather and air quality are for (city level); no weather when absent. */
+	val location: Location? = null,
+	/** Room sensors shown under the weather; no rooms when absent. */
+	val homeAssistant: HomeAssistantConfig? = null,
 ) {
+	@Serializable
+	data class Location(val latitude: Double, val longitude: Double)
+
+	/** Entity ids must also be allowed in the Pi's read-only proxy (home-server infra/compose/ha-tv.Caddyfile). */
+	@Serializable
+	data class HomeAssistantConfig(val url: String, val rooms: List<Room>) {
+		@Serializable
+		data class Room(val name: String, val temperature: String, val humidity: String, val co2: String)
+	}
+
 	/** Background photos, as asset paths. */
 	fun backgrounds(context: Context): List<String> = context.assets.list(BACKGROUNDS_DIR)
 		.orEmpty()

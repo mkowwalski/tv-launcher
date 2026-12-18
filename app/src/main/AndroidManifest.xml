@@ -8,6 +8,9 @@
 		android:name="android.hardware.touchscreen"
 		android:required="false" />
 
+	<!-- Home Assistant readings come from the Pi's read-only proxy over plain http on the LAN (hence usesCleartextTraffic) -->
+	<uses-permission android:name="android.permission.INTERNET" />
+
 	<!-- The background photos are set as the system wallpaper -->
 	<uses-permission android:name="android.permission.SET_WALLPAPER" />
 
@@ -23,7 +26,8 @@
 		android:icon="@drawable/ic_launcher"
 		android:label="@string/app_name"
 		android:supportsRtl="true"
-		android:theme="@style/Theme.TVLauncher">
+		android:theme="@style/Theme.TVLauncher"
+		android:usesCleartextTraffic="true">
 		<activity
 			android:name=".LauncherActivity"
 			android:excludeFromRecents="true"

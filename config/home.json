@@ -11,5 +11,26 @@
 		"com.tvp.vodtv.tv",
 		"com.google.android.youtube.tvmusic"
 	],
-	"backgroundIntervalMinutes": 10
+	"backgroundIntervalMinutes": 10,
+	"location": {
+		"latitude": 52.23,
+		"longitude": 21.01
+	},
+	"homeAssistant": {
+		"url": "http://192.168.1.21:8124",
+		"rooms": [
+			{
+				"name": "Living room",
+				"temperature": "sensor.co2_sensor_temperature",
+				"humidity": "sensor.co2_sensor_humidity",
+				"co2": "sensor.co2_sensor_co2"
+			},
+			{
+				"name": "Bedroom",
+				"temperature": "sensor.co2_bedroom_temperature",
+				"humidity": "sensor.co2_bedroom_humidity",
+				"co2": "sensor.co2_bedroom_co2"
+			}
+		]
+	}
 }

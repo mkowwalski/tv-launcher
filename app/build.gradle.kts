@@ -60,6 +60,8 @@ dependencies {
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.tv.material)
 	implementation(libs.coil.compose)
+	// Weather and room icons (R8 keeps only the ones used)
+	implementation(libs.androidx.compose.material.icons.extended)
 	// Installs the libraries' baseline profiles on a sideloaded app, so Compose code is precompiled
 	implementation(libs.androidx.profileinstaller)
 	debugImplementation(libs.androidx.compose.ui.tooling)
@@ -73,13 +75,37 @@ val validateHomeConfig by tasks.registering {
 		@Suppress("UNCHECKED_CAST")
 		val config = groovy.json.JsonSlurper().parse(configFile) as? Map<String, Any?>
 			?: throw GradleException("config/home.json must be a JSON object")
-		val unknown = config.keys - setOf("apps", "backgroundIntervalMinutes")
+		val unknown = config.keys - setOf("apps", "backgroundIntervalMinutes", "location", "homeAssistant")
 		if (unknown.isNotEmpty()) throw GradleException("config/home.json: unknown keys $unknown")
 		val apps = config["apps"] as? List<*> ?: throw GradleException("config/home.json: \"apps\" must be a list")
 		if (apps.any { it !is String || it.isBlank() }) throw GradleException("config/home.json: \"apps\" must be package names")
 		if (apps.size != apps.toSet().size) throw GradleException("config/home.json: duplicate apps")
 		val interval = config["backgroundIntervalMinutes"] as? Int
 		if (interval == null || interval < 1) throw GradleException("config/home.json: \"backgroundIntervalMinutes\" must be a whole number >= 1")
+		if ("location" in config) {
+			val location = config["location"] as? Map<*, *>
+			val latitude = (location?.get("latitude") as? Number)?.toDouble()
+			val longitude = (location?.get("longitude") as? Number)?.toDouble()
+			if (location?.keys != setOf("latitude", "longitude") || latitude == null || longitude == null ||
+				latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+			) throw GradleException("config/home.json: \"location\" must be { \"latitude\": number, \"longitude\": number }")
+		}
+		if ("homeAssistant" in config) {
+			fun fail(): Nothing = throw GradleException(
+				"config/home.json: \"homeAssistant\" must be { \"url\": \"http://host:port\", " +
+					"\"rooms\": [{ \"name\", \"temperature\", \"humidity\", \"co2\" }] }"
+			)
+			val ha = config["homeAssistant"] as? Map<*, *> ?: fail()
+			if (ha.keys != setOf("url", "rooms")) fail()
+			if (!Regex("^https?://[^/\\s]+$").matches(ha["url"] as? String ?: fail())) fail()
+			val entityId = Regex("^[a-z_]+\\.[a-z0-9_]+$")
+			val rooms = ha["rooms"] as? List<*> ?: fail()
+			rooms.forEach { room ->
+				val r = room as? Map<*, *> ?: fail()
+				if (r.keys != setOf("name", "temperature", "humidity", "co2") || (r["name"] as? String).isNullOrBlank()) fail()
+				listOf("temperature", "humidity", "co2").forEach { if (!entityId.matches(r[it] as? String ?: fail())) fail() }
+			}
+		}
 	}
 }
 tasks.named("preBuild") { dependsOn(validateHomeConfig) }

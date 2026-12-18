@@ -22,6 +22,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import nl.ndat.tvlauncher.data.App
+import nl.ndat.tvlauncher.data.RoomReading
+import nl.ndat.tvlauncher.data.WeatherInfo
 import nl.ndat.tvlauncher.ui.toolbar.ToolbarClock
 import nl.ndat.tvlauncher.ui.toolbar.ToolbarSettingsButton
 
@@ -29,6 +31,8 @@ import nl.ndat.tvlauncher.ui.toolbar.ToolbarSettingsButton
 @Composable
 fun HomeScreen(
 	apps: List<App>,
+	weather: WeatherInfo?,
+	rooms: List<RoomReading>,
 	backgrounds: List<String>,
 	backgroundIntervalMinutes: Int,
 ) {
@@ -36,16 +40,25 @@ fun HomeScreen(
 		Background(photos = backgrounds, intervalMinutes = backgroundIntervalMinutes)
 
 		Column(modifier = Modifier.fillMaxSize()) {
+			// Top bar: weather + rooms card on the left, clock + date with settings below on the right
 			Row(
 				modifier = Modifier
 					.fillMaxWidth()
-					.padding(vertical = 27.dp, horizontal = 48.dp),
-				horizontalArrangement = Arrangement.spacedBy(10.dp),
-				verticalAlignment = Alignment.CenterVertically,
+					.padding(top = 32.dp, start = 48.dp, end = 48.dp),
+				horizontalArrangement = Arrangement.SpaceBetween,
+				verticalAlignment = Alignment.Top,
 			) {
-				Spacer(modifier = Modifier.weight(1f))
-				ToolbarSettingsButton()
-				ToolbarClock()
+				// The card takes only the room the clock leaves, never squeezing it
+				InfoPanel(weather = weather, rooms = rooms, modifier = Modifier.weight(1f, fill = false).padding(end = 24.dp))
+				// Only when the card is hidden does something else have to push the clock to the right edge
+				if (weather == null && rooms.isEmpty()) Spacer(modifier = Modifier.weight(1f))
+				Column(
+					horizontalAlignment = Alignment.End,
+					verticalArrangement = Arrangement.spacedBy(10.dp),
+				) {
+					ToolbarClock()
+					ToolbarSettingsButton()
+				}
 			}
 
 			Spacer(modifier = Modifier.weight(1f))
